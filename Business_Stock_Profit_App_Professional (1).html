@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business Stock & Profit Manager</title>
+<style>
+  :root{
+    --bg:#f4f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--primary:#1f4fd6;
+    --primary2:#163da8;--success:#0f9d58;--danger:#d93025;--warning:#b7791f;
+    --border:#e5e7eb;--shadow:0 8px 24px rgba(25,42,70,.08)
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,"Noto Naskh Arabic","Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:250px;background:#102147;color:#fff;padding:22px 16px;position:sticky;top:0;height:100vh}
+  .brand{font-size:22px;font-weight:800;margin:0 0 4px}.brand-sub{font-size:12px;color:#c8d4ef;margin-bottom:22px}
+  .nav button{width:100%;border:0;background:transparent;color:#dfe7f7;text-align:right;padding:13px 14px;border-radius:10px;margin:4px 0;font-size:15px;cursor:pointer}
+  .nav button.active,.nav button:hover{background:#1d3a78;color:#fff}
+  .main{flex:1;padding:22px;min-width:0}.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:10px}
+  h1{font-size:27px;margin:0}.subtitle{color:var(--muted);font-size:13px;margin-top:4px}
+  .page{display:none}.page.active{display:block}
+  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+  .metric-title{font-size:13px;color:var(--muted)}.metric-value{font-size:25px;font-weight:800;margin-top:8px}.metric-note{font-size:12px;color:var(--muted);margin-top:5px}
+  .section{margin-top:16px}.section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .section-title h2{font-size:18px;margin:0}.btn{border:0;border-radius:10px;padding:11px 15px;cursor:pointer;font-weight:700}.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary2)}
+  .btn-danger{background:#fff0ef;color:var(--danger);border:1px solid #ffd3cf}.btn-light{background:#f3f5f9;color:#23314f}
+  .form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px;color:#4b5563}
+  input,select{width:100%;padding:11px 12px;border:1px solid #d6dbe5;border-radius:10px;background:#fff;font-size:14px;outline:none}
+  input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(31,79,214,.1)}
+  .form-actions{display:flex;justify-content:flex-start;gap:8px;margin-top:14px}
+  .table-wrap{overflow:auto}.table{width:100%;border-collapse:collapse;min-width:720px}.table th,.table td{padding:11px 10px;border-bottom:1px solid var(--border);text-align:right;font-size:13px}.table th{background:#f8fafc;color:#4b5563}
+  .pill{display:inline-block;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:800}.pill.success{background:#e9f8ef;color:#0d7b44}.pill.danger{background:#ffefee;color:#b42318}.pill.warning{background:#fff7df;color:#8a5b00}
+  .profit{color:var(--success);font-weight:800}.loss{color:var(--danger);font-weight:800}
+  .empty{text-align:center;padding:30px;color:var(--muted)}
+  .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.summary .card{padding:14px}
+  .footer-note{font-size:12px;color:var(--muted);margin-top:12px}
+.item-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.item-card{border:1px solid var(--border);border-radius:15px;padding:15px;background:#fbfcfe}
+.item-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.item-name{font-size:20px;font-weight:800}.item-unit{font-size:12px;color:var(--muted);margin-top:3px}
+.mini-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:14px 0}.mini-grid>div{background:#fff;border:1px solid var(--border);border-radius:10px;padding:9px}.mini-grid span{display:block;font-size:11px;color:var(--muted)}.mini-grid b{display:block;margin-top:4px}
+.item-meta{font-size:12px;color:var(--muted);margin-bottom:11px}.detail-banner{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.detail-title{font-size:25px;font-weight:800}.detail-actions{display:flex;gap:8px;flex-wrap:wrap}
+.detail-summary{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}.subsection{margin-top:20px}.subsection h3{font-size:16px;margin:0 0 10px}
+@media(max-width:1100px){.item-grid{grid-template-columns:repeat(2,1fr)}.detail-summary{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){.item-grid{grid-template-columns:1fr}.detail-summary{grid-template-columns:1fr}.detail-banner{flex-direction:column;align-items:flex-start}}
+
+  .toast{position:fixed;bottom:20px;left:20px;background:#15233f;color:#fff;padding:12px 16px;border-radius:10px;box-shadow:var(--shadow);display:none;z-index:20}
+  .danger-box{background:#fff7f6;border:1px solid #ffd7d3;border-radius:12px;padding:12px;color:#8e2b24;font-size:13px}
+  @media(max-width:1000px){.grid{grid-template-columns:repeat(2,1fr)}.form-grid{grid-template-columns:repeat(2,1fr)}.sidebar{width:210px}}
+  @media(max-width:700px){.app{display:block}.sidebar{width:100%;height:auto;position:relative}.nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.nav button{text-align:center}.main{padding:12px}.grid,.form-grid,.summary{grid-template-columns:1fr}.topbar{align-items:flex-start;flex-direction:column}h1{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">Business Stock Pro</div>
+    <div class="brand-sub">Stock • Purchase • Sales • Profit/Loss</div>
+    <div class="nav">
+      <button class="active" data-page="dashboard">Dashboard</button>
+      <button data-page="stock">Stock</button>
+      <button data-page="purchase">Purchase</button>
+      <button data-page="sales">Sales</button>
+      <button data-page="reports">Profit / Loss</button>
+      <button data-page="settings">Settings</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div><h1 id="pageTitle">Dashboard</h1><div class="subtitle">آپ کے کاروبار کا مرکزی اسٹاک اور حساب کتاب</div></div>
+      <button class="btn btn-light" onclick="exportData()">Backup Export</button>
+    </div>
+
+    <section id="dashboard" class="page active">
+      <div class="grid">
+        <div class="card"><div class="metric-title">موجودہ اسٹاک Qty</div><div id="mQty" class="metric-value">0</div><div class="metric-note">تمام اشیاء کا موجودہ وزن/مقدار</div></div>
+        <div class="card"><div class="metric-title">Stock Cost Value</div><div id="mCost" class="metric-value">Rs 0</div><div class="metric-note">Weighted Average Cost کے مطابق</div></div>
+        <div class="card"><div class="metric-title">Possible Sales Value</div><div id="mSalesValue" class="metric-value">Rs 0</div><div class="metric-note">موجودہ Selling Rate کے حساب سے</div></div>
+        <div class="card"><div class="metric-title">Realized Profit/Loss</div><div id="mProfit" class="metric-value">Rs 0</div><div class="metric-note">فروخت شدہ مال پر حقیقی نتیجہ</div></div>
+      </div>
+
+      <div class="section card">
+        <div class="section-title"><h2>فوری حساب کی مثال</h2></div>
+        <div class="danger-box">مثال: 2 کلو لوہا × Purchase Rate Rs 5,000 = <b>Rs 10,000 Purchase Cost</b>۔ اگر Selling Rate Rs 10,000/kg ہو تو 2 کلو کی Sales Value = <b>Rs 20,000</b> اور متوقع Gross Profit = <b>Rs 10,000</b> (دوسرے اخراجات کے بغیر)۔</div>
+      </div>
+
+      <div class="section card">
+        <div class="section-title"><h2>حالیہ لین دین</h2></div>
+        <div id="recentTransactions"></div>
+      </div>
+    </section>
+
+    <section id="stock" class="page">
+      <div class="section card">
+        <div class="section-title"><h2>نئی Item شامل کریں</h2></div>
+        <div class="form-grid">
+          <div class="field"><label>Item Name</label><input id="itemName" placeholder="مثلاً لوہا"></div>
+          <div class="field"><label>Opening Quantity</label><input id="itemQty" type="number" step="0.001" placeholder="مثلاً 1000"></div>
+          <div class="field"><label>Opening Purchase Rate / Unit</label><input id="itemCost" type="number" step="0.01" placeholder="مثلاً 5000"></div>
+          <div class="field"><label>Current Selling Rate / Unit</label><input id="itemSell" type="number" step="0.01" placeholder="مثلاً 10000"></div>
+          <div class="field"><label>Unit</label><input id="itemUnit" value="kg" placeholder="kg / pcs / ton"></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" onclick="addItem()">Item Save کریں</button></div>
+      </div>
+      <div class="section card">
+        <div class="section-title"><h2>Current Stock — ہر Item الگ</h2><button class="btn btn-light" onclick="showAllItems()">تمام Items</button></div>
+        <div id="stockTable"></div>
+      </div>
+      <div class="section card">
+        <div class="section-title"><h2>Item Details</h2></div>
+        <div id="itemDetails"><div class="empty">اوپر سے کسی Item پر "تفصیل" دبائیں۔</div></div>
+      </div>
+    </section>
+
+    <section id="purchase" class="page">
+      <div class="section card">
+        <div class="section-title"><h2>Purchase Entry</h2></div>
+        <div class="form-grid">
+          <div class="field"><label>Item</label><select id="purchaseItem" onchange="syncPurchaseRate()"></select></div>
+          <div class="field"><label>Supplier / کس بندے سے لیا؟</label><input id="purchaseSupplier" placeholder="مثلاً محمد علی"></div>
+          <div class="field"><label>Purchase Quantity</label><input id="purchaseQty" type="number" step="0.001" placeholder="مثلاً 2"></div>
+          <div class="field"><label>Purchase Rate / Unit</label><input id="purchaseRate" type="number" step="0.01" placeholder="مثلاً 5000"></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" onclick="addPurchase()">Purchase Save کریں</button></div>
+        <div class="footer-note">Weighted Average Cost خودکار update ہوگا۔</div>
+      </div>
+      <div class="section card"><div class="section-title"><h2>Purchase History</h2></div><div id="purchaseTable"></div></div>
+    </section>
+
+    <section id="sales" class="page">
+      <div class="section card">
+        <div class="section-title"><h2>Sales Entry</h2></div>
+        <div class="form-grid">
+          <div class="field"><label>Item</label><select id="saleItem"></select></div>
+          <div class="field"><label>Sale Quantity</label><input id="saleQty" type="number" step="0.001" placeholder="مثلاً 2"></div>
+          <div class="field"><label>Selling Rate / Unit</label><input id="saleRate" type="number" step="0.01" placeholder="مثلاً 10000"></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" onclick="addSale()">Sale Save کریں</button></div>
+        <div class="footer-note">Sale Profit = Sales Revenue − Cost of Goods Sold (Weighted Average Cost)۔</div>
+      </div>
+      <div class="section card"><div class="section-title"><h2>Sales History</h2></div><div id="salesTable"></div></div>
+    </section>
+
+    <section id="reports" class="page">
+      <div class="summary">
+        <div class="card"><div class="metric-title">Total Sales</div><div id="rSales" class="metric-value">Rs 0</div></div>
+        <div class="card"><div class="metric-title">Cost of Goods Sold</div><div id="rCOGS" class="metric-value">Rs 0</div></div>
+        <div class="card"><div class="metric-title">Gross Profit / Loss</div><div id="rProfit" class="metric-value">Rs 0</div></div>
+      </div>
+      <div class="section card">
+        <div class="section-title"><h2>Profit/Loss Report</h2></div>
+        <div id="reportTable"></div>
+      </div>
+    </section>
+
+    <section id="settings" class="page">
+      <div class="section card">
+        <div class="section-title"><h2>Data Management</h2></div>
+        <p class="subtitle">ڈیٹا اسی browser کے localStorage میں مستقل طور پر محفوظ ہوتا ہے، اس لیے عام refresh/reload سے data delete نہیں ہوگا۔ Browser کا site data/cache صاف کرنے یا دوسری device پر جانے کی صورت میں Backup/Restore استعمال کریں۔</p>
+        <div class="form-actions">
+          <button class="btn btn-light" onclick="exportData()">JSON Backup Download</button>
+          <label class="btn btn-light" style="display:inline-flex;align-items:center;cursor:pointer">Backup Restore
+            <input id="restoreFile" type="file" accept=".json,application/json" style="display:none" onchange="restoreData(this.files[0])">
+          </label>
+          <button class="btn btn-danger" onclick="resetData()">تمام Data Delete کریں</button>
+        </div>
+      </div>
+      <div class="section card">
+        <div class="section-title"><h2>Accounting Formula</h2></div>
+        <div class="subtitle">Closing Stock = Opening Stock + Purchases − Sales</div>
+        <div class="subtitle">Weighted Average Cost = (Old Qty × Old Avg Cost + Purchase Qty × Purchase Rate) ÷ New Total Qty</div>
+        <div class="subtitle">Gross Profit = Total Sales Revenue − Cost of Goods Sold</div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='business_stock_pro_v1';
+let db=loadDB();
+
+function loadDB(){
+  try{
+    const x=JSON.parse(localStorage.getItem(KEY));
+    return x || {items:[],purchases:[],sales:[]};
+  }catch(e){return {items:[],purchases:[],sales:[]};}
+}
+function saveDB(){localStorage.setItem(KEY,JSON.stringify(db));normalizeData();
+renderAll();}
+function money(n){return 'Rs ' + Number(n||0).toLocaleString('en-PK',{minimumFractionDigits:0,maximumFractionDigits:2});}
+function qty(n){return Number(n||0).toLocaleString('en-PK',{maximumFractionDigits:3});}
+function now(){return new Date().toLocaleString('en-PK');}
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200);}
+function findItem(id){return db.items.find(x=>x.id===id);}
+function itemState(item){
+  let q=Number(item.openingQty||0), avg=Number(item.openingCost||0);
+  const pur=db.purchases.filter(x=>x.itemId===item.id);
+  for(const p of pur){
+    const newQ=q+Number(p.qty);
+    avg=newQ===0?0:((q*avg)+(Number(p.qty)*Number(p.rate)))/newQ;
+    q=newQ;
+  }
+  const sold=db.sales.filter(x=>x.itemId===item.id).reduce((s,x)=>s+Number(x.qty),0);
+  q-=sold;
+  return {qty:q,avgCost:avg,sellingRate:Number(item.sellRate||0)};
+}
+function addItem(){
+  const name=document.getElementById('itemName').value.trim(), q=+document.getElementById('itemQty').value, cost=+document.getElementById('itemCost').value, sell=+document.getElementById('itemSell').value, unit=document.getElementById('itemUnit').value.trim()||'unit';
+  if(!name||q<0||cost<0||sell<0){toast('تمام Item fields درست درج کریں');return;}
+  db.items.push({id:crypto.randomUUID(),name,openingQty:q,openingCost:cost,sellRate:sell,unit,createdAt:Date.now()});
+  ['itemName','itemQty','itemCost','itemSell'].forEach(id=>document.getElementById(id).value='');
+  saveDB();toast('Item save ہوگئی');
+}
+function syncPurchaseRate(){
+  const item=findItem(document.getElementById('purchaseItem').value);
+  if(item) document.getElementById('purchaseRate').value=Number(item.openingCost||0);
+}
+function addPurchase(){
+  const id=document.getElementById('purchaseItem').value,
+        supplier=document.getElementById('purchaseSupplier').value.trim(),
+        q=+document.getElementById('purchaseQty').value,
+        rate=+document.getElementById('purchaseRate').value;
+  if(!id||!supplier||q<=0||rate<0){toast('Item، Supplier، Quantity اور Purchase Rate مکمل درج کریں');return;}
+  db.purchases.unshift({id:crypto.randomUUID(),itemId:id,supplier,qty:q,rate,totalCost:q*rate,date:now(),ts:Date.now()});
+  document.getElementById('purchaseSupplier').value='';
+  document.getElementById('purchaseQty').value='';
+  document.getElementById('purchaseRate').value='';
+  saveDB();toast('Purchase اور Supplier محفوظ ہوگئے');
+}
+function addSale(){
+  const id=document.getElementById('saleItem').value, q=+document.getElementById('saleQty').value, rate=+document.getElementById('saleRate').value;
+  const item=findItem(id);
+  if(!item||q<=0||rate<0){toast('Sale details درست درج کریں');return;}
+  const st=itemState(item);
+  if(q>st.qty){toast('اتنا stock موجود نہیں ہے');return;}
+  const cogs=q*st.avgCost, revenue=q*rate, profit=revenue-cogs;
+  db.sales.unshift({id:crypto.randomUUID(),itemId:id,qty:q,rate,revenue,cogs,profit,date:now(),ts:Date.now()});
+  document.getElementById('saleQty').value='';document.getElementById('saleRate').value='';
+  saveDB();toast('Sale save ہوگئی');
+}
+function renderSelects(){
+  const opts=db.items.map(x=>`<option value="${x.id}">${escapeHtml(x.name)}</option>`).join('');
+  document.getElementById('purchaseItem').innerHTML=opts||'<option value="">پہلے Item شامل کریں</option>';
+  document.getElementById('saleItem').innerHTML=opts||'<option value="">پہلے Item شامل کریں</option>';
+}
+function renderStock(){
+  if(!db.items.length){
+    document.getElementById('stockTable').innerHTML='<div class="empty">ابھی کوئی Item نہیں۔</div>';
+    return;
+  }
+  let html='<div class="item-grid">';
+  for(const x of db.items){
+    const s=itemState(x), cost=s.qty*s.avgCost, sv=s.qty*s.sellingRate, p=sv-cost;
+    const purchaseCount=db.purchases.filter(v=>v.itemId===x.id).length;
+    const saleCount=db.sales.filter(v=>v.itemId===x.id).length;
+    html+=`<div class="item-card">
+      <div class="item-head"><div><div class="item-name">${escapeHtml(x.name)}</div><div class="item-unit">${escapeHtml(x.unit)}</div></div>
+      <span class="pill ${s.qty>0?'success':'danger'}">${s.qty>0?'STOCK':'OUT OF STOCK'}</span></div>
+      <div class="mini-grid">
+        <div><span>موجودہ Qty</span><b>${qty(s.qty)}</b></div>
+        <div><span>Avg Purchase</span><b>${money(s.avgCost)}</b></div>
+        <div><span>Selling Rate</span><b>${money(s.sellingRate)}</b></div>
+        <div><span>Stock Cost</span><b>${money(cost)}</b></div>
+        <div><span>Sale Value</span><b>${money(sv)}</b></div>
+        <div><span>Potential P/L</span><b class="${p>=0?'profit':'loss'}">${money(p)}</b></div>
+      </div>
+      <div class="item-meta">Purchases: ${purchaseCount} • Sales: ${saleCount}</div>
+      <button class="btn btn-primary" onclick="showItemDetails('${x.id}')">تفصیل دیکھیں</button>
+    </div>`;
+  }
+  html+='</div>';
+  document.getElementById('stockTable').innerHTML=html;
+}
+function renderPurchases(){
+  if(!db.purchases.length){
+    document.getElementById('purchaseTable').innerHTML='<div class="empty">Purchase history خالی ہے۔</div>';
+    return;
+  }
+  let html='<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Item</th><th>Supplier</th><th>Qty</th><th>Purchase Rate</th><th>Total Cost</th></tr></thead><tbody>';
+  for(const p of db.purchases){
+    const i=findItem(p.itemId);
+    html+=`<tr><td>${p.date}</td><td><b>${escapeHtml(i?.name||'Deleted')}</b></td><td>${escapeHtml(p.supplier||'نام درج نہیں')}</td><td>${qty(p.qty)}</td><td>${money(p.rate)}</td><td><b>${money(p.totalCost ?? p.qty*p.rate)}</b></td></tr>`;
+  }
+  html+='</tbody></table></div>';
+  document.getElementById('purchaseTable').innerHTML=html;
+}
+function renderSales(){
+  if(!db.sales.length){
+    document.getElementById('salesTable').innerHTML='<div class="empty">Sales history خالی ہے۔</div>';
+    return;
+  }
+  let html='<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Item</th><th>Qty</th><th>Sell Rate</th><th>Revenue</th><th>COGS</th><th>Profit/Loss</th></tr></thead><tbody>';
+  for(const s of db.sales){
+    const i=findItem(s.itemId);
+    html+=`<tr><td>${s.date}</td><td><b>${escapeHtml(i?.name||'Deleted')}</b></td><td>${qty(s.qty)}</td><td>${money(s.rate)}</td><td>${money(s.revenue)}</td><td>${money(s.cogs)}</td><td class="${s.profit>=0?'profit':'loss'}">${money(s.profit)}</td></tr>`;
+  }
+  html+='</tbody></table></div>';
+  document.getElementById('salesTable').innerHTML=html;
+}
+function renderDashboard(){
+  let totalQty=0,cost=0,possible=0;
+  db.items.forEach(i=>{const s=itemState(i);totalQty+=s.qty;cost+=s.qty*s.avgCost;possible+=s.qty*s.sellingRate;});
+  const revenue=db.sales.reduce((a,s)=>a+s.revenue,0),profit=db.sales.reduce((a,s)=>a+s.profit,0);
+  document.getElementById('mQty').textContent=qty(totalQty);
+  document.getElementById('mCost').textContent=money(cost);
+  document.getElementById('mSalesValue').textContent=money(possible);
+  document.getElementById('mProfit').textContent=money(profit);
+  document.getElementById('mProfit').className='metric-value '+(profit>=0?'profit':'loss');
+  let all=[...db.purchases.map(x=>({...x,type:'Purchase'})),...db.sales.map(x=>({...x,type:'Sale'}))].slice(0,8);
+  if(!all.length){document.getElementById('recentTransactions').innerHTML='<div class="empty">ابھی کوئی transaction نہیں۔</div>';return;}
+  let html='<div class="table-wrap"><table class="table"><thead><tr><th>Type</th><th>Item</th><th>Qty</th><th>Amount</th><th>Date</th></tr></thead><tbody>';
+  all.forEach(x=>{const i=findItem(x.itemId);const amt=x.type==='Purchase'?x.qty*x.rate:x.revenue;html+=`<tr><td><span class="pill ${x.type==='Purchase'?'warning':'success'}">${x.type}</span></td><td>${escapeHtml(i?.name||'Deleted')}</td><td>${qty(x.qty)}</td><td>${money(amt)}</td><td>${x.date}</td></tr>`});
+  html+='</tbody></table></div>';document.getElementById('recentTransactions').innerHTML=html;
+}
+function renderReports(){
+  const sales=db.sales.reduce((a,s)=>a+s.revenue,0),cogs=db.sales.reduce((a,s)=>a+s.cogs,0),profit=sales-cogs;
+  document.getElementById('rSales').textContent=money(sales);document.getElementById('rCOGS').textContent=money(cogs);document.getElementById('rProfit').textContent=money(profit);
+  document.getElementById('rProfit').className='metric-value '+(profit>=0?'profit':'loss');
+  if(!db.sales.length){document.getElementById('reportTable').innerHTML='<div class="empty">Sales ہونے کے بعد Profit/Loss report دکھائی جائے گی۔</div>';return;}
+  let html='<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Item</th><th>Revenue</th><th>Cost</th><th>Profit/Loss</th><th>Status</th></tr></thead><tbody>';
+  db.sales.forEach(s=>{const i=findItem(s.itemId), p=s.profit;html+=`<tr><td>${s.date}</td><td>${escapeHtml(i?.name||'Deleted')}</td><td>${money(s.revenue)}</td><td>${money(s.cogs)}</td><td class="${p>=0?'profit':'loss'}">${money(p)}</td><td><span class="pill ${p>=0?'success':'danger'}">${p>=0?'PROFIT':'LOSS'}</span></td></tr>`});
+  html+='</tbody></table></div>';document.getElementById('reportTable').innerHTML=html;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));}
+
+function showAllItems(){
+  if(db.items.length) showItemDetails(db.items[0].id);
+}
+function showItemDetails(itemId){
+  const item=findItem(itemId);
+  if(!item){document.getElementById('itemDetails').innerHTML='<div class="empty">Item نہیں ملا۔</div>';return;}
+  const s=itemState(item);
+  const purchases=db.purchases.filter(x=>x.itemId===itemId);
+  const sales=db.sales.filter(x=>x.itemId===itemId);
+  const stockCost=s.qty*s.avgCost, saleValue=s.qty*s.sellingRate, potential=saleValue-stockCost;
+  const realized=sales.reduce((a,x)=>a+x.profit,0);
+  let purchaseHtml=purchases.length?
+    purchases.map(p=>`<tr><td>${p.date}</td><td>${escapeHtml(p.supplier||'—')}</td><td>${qty(p.qty)}</td><td>${money(p.rate)}</td><td>${money(p.qty*p.rate)}</td></tr>`).join(''):
+    '<tr><td colspan="5" class="empty">اس Item کی کوئی purchase نہیں۔</td></tr>';
+  let salesHtml=sales.length?
+    sales.map(v=>`<tr><td>${v.date}</td><td>${qty(v.qty)}</td><td>${money(v.rate)}</td><td>${money(v.revenue)}</td><td class="${v.profit>=0?'profit':'loss'}">${money(v.profit)}</td></tr>`).join(''):
+    '<tr><td colspan="5" class="empty">اس Item کی کوئی sale نہیں۔</td></tr>';
+  document.getElementById('itemDetails').innerHTML=`
+    <div class="detail-banner">
+      <div><div class="detail-title">${escapeHtml(item.name)}</div><div class="subtitle">Unit: ${escapeHtml(item.unit)}</div></div>
+      <div class="detail-actions"><button class="btn btn-light" onclick="document.getElementById('purchaseItem').value='${item.id}';syncPurchaseRate();document.querySelector('[data-page=\\'purchase\\']').click()">اس Item کی Purchase</button>
+      <button class="btn btn-light" onclick="document.getElementById('saleItem').value='${item.id}';document.getElementById('saleRate').value='${Number(item.sellRate||0)}';document.querySelector('[data-page=\\'sales\\']').click()">اس Item کی Sale</button></div>
+    </div>
+    <div class="summary detail-summary">
+      <div class="card"><div class="metric-title">موجودہ Stock</div><div class="metric-value">${qty(s.qty)} ${escapeHtml(item.unit)}</div></div>
+      <div class="card"><div class="metric-title">Avg Purchase Cost</div><div class="metric-value">${money(s.avgCost)}</div></div>
+      <div class="card"><div class="metric-title">Current Selling Rate</div><div class="metric-value">${money(s.sellingRate)}</div></div>
+      <div class="card"><div class="metric-title">Stock Cost</div><div class="metric-value">${money(stockCost)}</div></div>
+      <div class="card"><div class="metric-title">Possible Sale Value</div><div class="metric-value">${money(saleValue)}</div></div>
+      <div class="card"><div class="metric-title">Potential Profit</div><div class="metric-value ${potential>=0?'profit':'loss'}">${money(potential)}</div></div>
+      <div class="card"><div class="metric-title">Realized Profit/Loss</div><div class="metric-value ${realized>=0?'profit':'loss'}">${money(realized)}</div></div>
+    </div>
+    <div class="subsection"><h3>Purchase History — کس کس سے لیا</h3>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Supplier</th><th>Qty</th><th>Purchase Rate</th><th>Total</th></tr></thead><tbody>${purchaseHtml}</tbody></table></div>
+    </div>
+    <div class="subsection"><h3>Sales History</h3>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Qty</th><th>Sell Rate</th><th>Revenue</th><th>Profit/Loss</th></tr></thead><tbody>${salesHtml}</tbody></table></div>
+    </div>`;
+}
+function restoreData(file){
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const incoming=JSON.parse(reader.result);
+      if(!incoming || !Array.isArray(incoming.items) || !Array.isArray(incoming.purchases) || !Array.isArray(incoming.sales)) throw new Error('Invalid');
+      db={
+        items:incoming.items,
+        purchases:incoming.purchases.map(p=>({...p,supplier:p.supplier||'نام درج نہیں',totalCost:p.totalCost ?? p.qty*p.rate})),
+        sales:incoming.sales
+      };
+      localStorage.setItem(KEY,JSON.stringify(db));
+      renderAll();toast('Backup restore ہوگیا');
+    }catch(e){toast('Backup file درست نہیں ہے');}
+  };
+  reader.readAsText(file);
+}
+function normalizeData(){
+  db.items=(db.items||[]).map(i=>({...i,createdAt:i.createdAt||Date.now(),openingQty:Number(i.openingQty||0),openingCost:Number(i.openingCost||0),sellRate:Number(i.sellRate||0)}));
+  db.purchases=(db.purchases||[]).map(p=>({...p,supplier:p.supplier||'نام درج نہیں',qty:Number(p.qty||0),rate:Number(p.rate||0),totalCost:p.totalCost ?? Number(p.qty||0)*Number(p.rate||0),ts:p.ts||Date.now()}));
+  db.sales=(db.sales||[]).map(s=>({...s,qty:Number(s.qty||0),rate:Number(s.rate||0),revenue:Number(s.revenue||0),cogs:Number(s.cogs||0),profit:Number(s.profit||0),ts:s.ts||Date.now()}));
+  localStorage.setItem(KEY,JSON.stringify(db));
+}
+function renderAll(){renderSelects();renderStock();renderPurchases();renderSales();renderDashboard();renderReports();}
+function exportData(){const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='business-stock-backup.json';a.click();URL.revokeObjectURL(a.href);toast('Backup download ہوگیا');}
+function resetData(){if(confirm('کیا واقعی تمام data delete کرنا ہے؟')){db={items:[],purchases:[],sales:[]};saveDB();toast('تمام data delete ہوگیا');}}
+document.querySelectorAll('.nav button').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));btn.classList.add('active');const p=btn.dataset.page;document.getElementById(p).classList.add('active');const titles={dashboard:'Dashboard',stock:'Stock',purchase:'Purchase',sales:'Sales',reports:'Profit / Loss',settings:'Settings'};document.getElementById('pageTitle').textContent=titles[p];}));
+renderAll();
+</script>
+</body>
+</html>
